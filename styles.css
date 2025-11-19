@@ -1,0 +1,29 @@
+#threadview-container {
+    margin-top: 20px;
+    padding: 15px;
+    border-top: 2px solid #ddd;
+}
+
+.thread-message {
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #fafafa;
+    border-radius: 6px;
+}
+
+.thread-header {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.toggle-thread {
+    float: right;
+    cursor: pointer;
+    color: #0066cc;
+    font-weight: bold;
+}
+
+.thread-body {
+    margin-top: 10px;
+}
