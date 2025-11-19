@@ -18,16 +18,22 @@ class threadview extends rcube_plugin
 
         $msg = $args['object'];
 
-        // Extract sender email
+        // --- Extract email safely ---
         $from_header = $msg->headers->from;
-        $from_email = rcube_utils::extract_email($from_header);
 
-        if (!$from_email) {
-            return $args; // nothing to search
+        // Try <email>
+        $from_email = preg_replace('/.*<(.+?)>.*/', '$1', $from_header);
+
+        // If not valid, use the raw header
+        if (!filter_var($from_email, FILTER_VALIDATE_EMAIL)) {
+            $from_email = trim($from_header);
         }
 
-        // Search IMAP by sender email
-        // Finds ALL emails from this sender (in current folder)
+        if (!filter_var($from_email, FILTER_VALIDATE_EMAIL)) {
+            return $args; // Still invalid, exit gracefully
+        }
+
+        // --- IMAP Search ---
         $search_str = 'FROM "' . rcube_utils::quote($from_email) . '"';
 
         $uids = $imap->search(
@@ -35,23 +41,28 @@ class threadview extends rcube_plugin
             $search_str
         );
 
-        // Build output HTML
+        $uid_list = $uids->get();
+
+        if (!is_array($uid_list) || empty($uid_list)) {
+            return $args; // no messages
+        }
+
+        // Build HTML
         $thread_html = "<div id='threadview-container'><h3>Previous messages from {$from_email}</h3>";
 
-        foreach ($uids->get() as $uid) {
-            if ($uid == $msg->uid) continue; // skip current email
+        foreach ($uid_list as $uid) {
+            if ($uid == $msg->uid) continue;
 
             $headers = $imap->get_headers($uid);
-            $body = $imap->get_body($uid);
+            $body = $imap->get_body($uid, null, true); // SAFE VERSION
 
-            // Clean up sender text
             $sender = htmlspecialchars($headers->from);
-            $date = htmlspecialchars($headers->date);
+            $date   = htmlspecialchars($headers->date);
 
             $thread_html .= "
                 <div class='thread-message'>
                     <div class='thread-header'>
-                        <strong>$sender</strong>  
+                        <strong>$sender</strong>
                         <span>$date</span>
                         <span class='toggle-thread'>Show/Hide</span>
                     </div>
@@ -64,7 +75,6 @@ class threadview extends rcube_plugin
 
         $thread_html .= "</div>";
 
-        // Append conversation history to the email display
         $args['content'] .= $thread_html;
 
         return $args;
